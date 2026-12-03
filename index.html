@@ -262,10 +262,14 @@ document.getElementById("leavesList").innerHTML = leaves.length ? leaves.map(l =
 ከልክል : ""} </div> </div>).join("") : "ምንም የፈቃድ ጥያቄ የለም።";
 document.getElementById("lettersTableBody").innerHTML = letters.map(lt =>
 <tr><td><b>${lt.type}</b></td><td>${lt.ref}</td><td>${lt.org}</td><td>${lt.sub}</td><td>${lt.date}</td></tr>).join("");
-document.getElementById("setOfficeName").value = settings.officeName;
-document.getElementById("setLat").value = settings.lat;
-document.getElementById("setLng").value = settings.lng;
-document.getElementById("setRadius").value = settings.radius;
+const sName = document.getElementById("setOfficeName");
+if (sName) sName.value = settings.officeName;
+const sLat = document.getElementById("setLat");
+if (sLat) sLat.value = settings.lat;
+const sLng = document.getElementById("setLng");
+if (sLng) sLng.value = settings.lng;
+const sRad = document.getElementById("setRadius");
+if (sRad) sRad.value = settings.radius;
 }
 document.getElementById("loginForm").onsubmit = (e) => {
 e.preventDefault();
