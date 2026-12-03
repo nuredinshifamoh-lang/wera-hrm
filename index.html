@@ -21,344 +21,265 @@
   <script type="text/babel">
     const { useState, useEffect } = React;
 
-    // የመጀመሪያ ነባሪ መረጃዎች (Default Data)
-    const INITIAL_SETTINGS = {
+    const DEFAULT_SETTINGS = {
       officeName: "የዌራ ወረዳ ኢኖቬሽንና ቴክኖሎጂ ጽ/ቤት",
       lat: 7.3114,
       lng: 38.0864,
       radius: 100
     };
 
-    const INITIAL_EMPLOYEES = [
-      { id: "WERA-001", name: "አቶ ዳዊት ከበደ", role: "የጽ/ቤት ኃላፊ", phone: "0911223344", dept: "አስተዳደር", status: "ንቁ", pin: "1234", isAdmin: true },
-      { id: "WERA-002", name: "ወ/ሪት ሰላም ታደሰ", role: "የሲስተም አስተዳዳሪ", phone: "0922334455", dept: "ICT ልማት", status: "ንቁ", pin: "1111", isAdmin: false },
-      { id: "WERA-003", name: "አቶ ብሩክ አለሙ", role: "የኔትወርክ ባለሙያ", phone: "0933445566", dept: "መሰረተ ልማት", status: "ንቁ", pin: "2222", isAdmin: false },
-      { id: "WERA-004", name: "ወ/ሮ ሃና ገብሬ", role: "የሰው ሀብት ባለሙያ", phone: "0944556677", dept: "ሰው ሀብት", status: "ንቁ", pin: "3333", isAdmin: true }
+    const DEFAULT_EMPLOYEES = [
+      { id: "WERA-001", name: "አቶ ዳዊት ከበደ", role: "የጽ/ቤት ኃላፊ", phone: "0911223344", dept: "አስተዳደር", pin: "1234", isAdmin: true },
+      { id: "WERA-002", name: "ወ/ሪት ሰላም ታደሰ", role: "የሲስተም አስተዳዳሪ", phone: "0922334455", dept: "ICT ልማት", pin: "1111", isAdmin: false },
+      { id: "WERA-003", name: "አቶ ብሩክ አለሙ", role: "የኔትወርክ ባለሙያ", phone: "0933445566", dept: "መሰረተ ልማት", pin: "2222", isAdmin: false }
     ];
 
-    // GPS ርቀት ማስያ (Haversine Formula in Meters)
-    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+    function calcDistance(lat1, lon1, lat2, lon2) {
       const R = 6371e3;
       const p1 = lat1 * Math.PI / 180;
       const p2 = lat2 * Math.PI / 180;
       const dp = (lat2 - lat1) * Math.PI / 180;
       const dl = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dp / 2) * Math.sin(dp / 2) +
-                Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return Math.round(R * c);
+      const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
     }
 
     function App() {
-      // LocalStorage Persistence
-      const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("wera_user")) || null);
+      const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("wera_u")) || null);
       const [tab, setTab] = useState("dashboard");
-      const [settings, setSettings] = useState(() => JSON.parse(localStorage.getItem("wera_settings")) || INITIAL_SETTINGS);
-      const [employees, setEmployees] = useState(() => JSON.parse(localStorage.getItem("wera_employees")) || INITIAL_EMPLOYEES);
-      const [attendance, setAttendance] = useState(() => JSON.parse(localStorage.getItem("wera_attendance")) || []);
-      const [leaves, setLeaves] = useState(() => JSON.parse(localStorage.getItem("wera_leaves")) || []);
-      const [letters, setLetters] = useState(() => JSON.parse(localStorage.getItem("wera_letters")) || []);
+      const [settings, setSettings] = useState(() => JSON.parse(localStorage.getItem("wera_s")) || DEFAULT_SETTINGS);
+      const [employees, setEmployees] = useState(() => JSON.parse(localStorage.getItem("wera_e")) || DEFAULT_EMPLOYEES);
+      const [attendance, setAttendance] = useState(() => JSON.parse(localStorage.getItem("wera_a")) || []);
+      const [leaves, setLeaves] = useState(() => JSON.parse(localStorage.getItem("wera_l")) || []);
+      const [letters, setLetters] = useState(() => JSON.parse(localStorage.getItem("wera_lt")) || []);
 
-      useEffect(() => localStorage.setItem("wera_settings", JSON.stringify(settings)), [settings]);
-      useEffect(() => localStorage.setItem("wera_employees", JSON.stringify(employees)), [employees]);
-      useEffect(() => localStorage.setItem("wera_attendance", JSON.stringify(attendance)), [attendance]);
-      useEffect(() => localStorage.setItem("wera_leaves", JSON.stringify(leaves)), [leaves]);
-      useEffect(() => localStorage.setItem("wera_letters", JSON.stringify(letters)), [letters]);
+      useEffect(() => localStorage.setItem("wera_s", JSON.stringify(settings)), [settings]);
+      useEffect(() => localStorage.setItem("wera_e", JSON.stringify(employees)), [employees]);
+      useEffect(() => localStorage.setItem("wera_a", JSON.stringify(attendance)), [attendance]);
+      useEffect(() => localStorage.setItem("wera_l", JSON.stringify(leaves)), [leaves]);
+      useEffect(() => localStorage.setItem("wera_lt", JSON.stringify(letters)), [letters]);
 
-      // Login States
       const [loginId, setLoginId] = useState("WERA-001");
       const [loginPin, setLoginPin] = useState("1234");
-      const [loginErr, setLoginErr] = useState("");
+      const [err, setErr] = useState("");
+      const [gpsMsg, setGpsMsg] = useState("");
+      const [loading, setLoading] = useState(false);
 
-      // GPS States
-      const [gpsStatus, setGpsStatus] = useState("");
-      const [gpsLoading, setGpsLoading] = useState(false);
+      const [empForm, setEmpForm] = useState({ name: "", role: "", phone: "", dept: "ICT ልማት", pin: "0000" });
+      const [leaveForm, setLeaveForm] = useState({ type: "የዓመት ፈቃድ", startDate: "", days: 1, reason: "" });
+      const [letterForm, setLetterForm] = useState({ type: "ገቢ ደብዳቤ", refNo: "", org: "", subject: "", date: new Date().toISOString().split("T")[0] });
 
-      // Forms
-      const [newEmp, setNewEmp] = useState({ name: "", role: "", phone: "", dept: "ICT ልማት", pin: "0000", isAdmin: false });
-      const [newLeave, setNewLeave] = useState({ type: "የዓመት ፈቃድ", startDate: "", days: 1, reason: "" });
-      const [newLetter, setNewLetter] = useState({ type: "ገቢ ደብዳቤ", refNo: "", senderOrReceiver: "", subject: "", date: new Date().toISOString().split("T")[0] });
-
-      const handleLogin = (e) => {
+      const login = (e) => {
         e.preventDefault();
-        const found = employees.find(emp => emp.id.toUpperCase() === loginId.trim().toUpperCase() && emp.pin === loginPin.trim());
+        const found = employees.find(x => x.id.toUpperCase() === loginId.trim().toUpperCase() && x.pin === loginPin.trim());
         if (found) {
           setUser(found);
-          localStorage.setItem("wera_user", JSON.stringify(found));
-          setLoginErr("");
+          localStorage.setItem("wera_u", JSON.stringify(found));
+          setErr("");
         } else {
-          setLoginErr("የተሳሳተ መለያ ቁጥር ወይም የይለፍ ቃል (PIN) አስገብተዋል!");
+          setErr("የተሳሳተ መለያ ቁጥር ወይም PIN አስገብተዋል!");
         }
       };
 
-      const handleLogout = () => {
+      const logout = () => {
         setUser(null);
-        localStorage.removeItem("wera_user");
+        localStorage.removeItem("wera_u");
       };
 
-      // GPS Check-in / Check-out
-      const handleClock = (actionType) => {
+      const markAttendance = (type) => {
         if (!navigator.geolocation) {
-          setGpsStatus("❌ ስልክዎ/ብራውዘርዎ GPS አይደግፍም።");
+          setGpsMsg("❌ ስልክዎ GPS አይደግፍም።");
           return;
         }
-        setGpsLoading(true);
-        setGpsStatus("📡 የእርስዎን ቦታ (GPS) በማረጋገጥ ላይ...");
+        setLoading(true);
+        setGpsMsg("📡 የእርስዎን ቦታ (GPS) በማረጋገጥ ላይ...");
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            const dist = getDistanceMeters(pos.coords.latitude, pos.coords.longitude, Number(settings.lat), Number(settings.lng));
-            setGpsLoading(false);
-            if (dist <= Number(settings.radius)) {
+            const d = calcDistance(pos.coords.latitude, pos.coords.longitude, Number(settings.lat), Number(settings.lng));
+            setLoading(false);
+            if (d <= Number(settings.radius)) {
               const now = new Date();
-              const record = {
+              setAttendance([{
                 id: Date.now(),
                 empId: user.id,
                 empName: user.name,
-                date: now.toLocaleDateString("am-ET"),
-                isoDate: now.toISOString().split("T")[0],
-                time: now.toLocaleTimeString("am-ET", { hour: "2-digit", minute: "2-digit" }),
-                action: actionType,
-                distance: dist
-              };
-              setAttendance([record, ...attendance]);
-              setGpsStatus(`✅ ተሳክቷል! ከጽ/ቤቱ ${dist} ሜትር ርቀት ላይ ሆነው '${actionType}' መዝግበዋል።`);
+                date: now.toISOString().split("T")[0],
+                time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                type,
+                dist: d
+              }, ...attendance]);
+              setGpsMsg(`✅ ተሳክቷል! ከጽ/ቤቱ ${d} ሜትር ርቀት ላይ ሆነው '${type}' መዝግበዋል።`);
             } else {
-              setGpsStatus(`⚠️ ከጽ/ቤቱ ክልል ውጭ ነዎት! አሁን ያሉት ${dist} ሜትር ርቀት ላይ ነው (የተፈቀደው ${settings.radius} ሜትር ብቻ ነው)።`);
+              setGpsMsg(`⚠️ ከጽ/ቤቱ ክልል ውጭ ነዎት! አሁን ያሉት ${d} ሜትር ርቀት ላይ ነው (የተፈቀደው ${settings.radius} ሜትር ብቻ ነው)።`);
             }
           },
-          (err) => {
-            setGpsLoading(false);
-            setGpsStatus("❌ GPS መክፈት አልተቻለም። እባክዎ የስልክዎን Location (GPS) ያብሩና በድጋሚ ይሞክሩ።");
+          () => {
+            setLoading(false);
+            setGpsMsg("❌ እባክዎ የስልክዎን Location (GPS) ያብሩና በድጋሚ ይሞክሩ።");
           },
           { enableHighAccuracy: true, timeout: 10000 }
         );
       };
 
-      // Export CSV (Excel)
-      const downloadCSV = () => {
-        const headers = ["መለያ,ስም,ቀን,ሰዓት,ሁኔታ,ርቀት(ሜትር)"];
-        const rows = attendance.map(a => `${a.empId},"${a.empName}",${a.isoDate},${a.time},${a.action},${a.distance}`);
-        const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers, ...rows].join("\n");
-        const link = document.createElement("a");
-        link.setAttribute("href", encodeURI(csvContent));
-        link.setAttribute("download", `wera_attendance_${new Date().toISOString().split("T")[0]}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+      const exportCSV = () => {
+        const csv = "\uFEFFመለያ,ስም,ቀን,ሰዓት,ሁኔታ,ርቀት\n" +
+          attendance.map(a => `${a.empId},"${a.empName}",${a.date},${a.time},${a.type},${a.dist}`).join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        a.download = "wera_attendance.csv";
+        a.click();
       };
 
-      // LOGIN SCREEN
       if (!user) {
         return (
-          <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-blue-800 to-slate-900 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+          <div className="min-h-screen flex items-center justify-center bg-blue-950 p-4">
+            <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
               <div className="text-center mb-6">
-                <div className="w-16 h-16 bg-blue-100 text-blue-800 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl font-bold shadow-inner">
-                  🏛️
-                </div>
-                <h1 className="text-xl font-bold text-slate-800">{settings.officeName}</h1>
-                <p className="text-sm text-slate-500 mt-1">የሰው ሀብት እና ቢሮ አስተዳደር ሲስተም (HRM)</p>
+                <div className="text-4xl mb-2">🏛️</div>
+                <h1 className="text-lg font-bold text-slate-800">{settings.officeName}</h1>
+                <p className="text-xs text-slate-500">የሰው ሀብት እና ቢሮ አስተዳደር ሲስተም (HRM)</p>
               </div>
-
-              {loginErr && <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm mb-4 border border-red-200">{loginErr}</div>}
-
-              <form onSubmit={handleLogin} className="space-y-4">
+              {err && <div className="bg-red-50 text-red-700 p-3 rounded-lg text-xs mb-4">{err}</div>}
+              <form onSubmit={login} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">የሰራተኛ መለያ (ID)</label>
-                  <input type="text" value={loginId} onChange={e => setLoginId(e.target.value)} required
-                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none" placeholder="ምሳሌ: WERA-001" />
+                  <label className="block text-xs font-bold mb-1">የሰራተኛ መለያ (ID)</label>
+                  <input value={loginId} onChange={e => setLoginId(e.target.value)} required className="w-full border p-2.5 rounded-xl" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">የይለፍ ቃል (PIN)</label>
-                  <input type="password" value={loginPin} onChange={e => setLoginPin(e.target.value)} required
-                    className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none" placeholder="****" />
+                  <label className="block text-xs font-bold mb-1">የይለፍ ቃል (PIN)</label>
+                  <input type="password" value={loginPin} onChange={e => setLoginPin(e.target.value)} required className="w-full border p-2.5 rounded-xl" />
                 </div>
-                <button type="submit" className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-xl shadow-md transition">
-                  ወደ ሲስተሙ ይግቡ
-                </button>
+                <button type="submit" className="w-full bg-blue-700 text-white font-bold py-3 rounded-xl">ወደ ሲስተሙ ይግቡ</button>
               </form>
-
-              <div className="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 text-center">
-                <p>ለሙከራ መግቢያ፦ አስተዳዳሪ (<b>WERA-001</b> / PIN: <b>1234</b>)</p>
-                <p className="mt-1">ሰራተኛ (<b>WERA-002</b> / PIN: <b>1111</b>)</p>
-              </div>
+              <p className="text-xs text-slate-400 text-center mt-4">መግቢያ: WERA-001 / PIN: 1234</p>
             </div>
           </div>
         );
       }
 
-      const todayISO = new Date().toISOString().split("T")[0];
-      const todayPresentCount = new Set(attendance.filter(a => a.isoDate === todayISO && a.action === "መግቢያ (Check-in)").map(a => a.empId)).size;
-      const activeLeavesCount = leaves.filter(l => l.status === "ጸድቋል").length;
+      const today = new Date().toISOString().split("T")[0];
+      const presentToday = new Set(attendance.filter(a => a.date === today && a.type === "መግቢያ").map(a => a.empId)).size;
 
       return (
-        <div className="min-h-screen flex flex-col bg-slate-50">
-          {/* Top Header */}
+        <div className="min-h-screen flex flex-col">
+          <header className="bg-blue-900 text-white sticky top-0 z-10 no-print">
+            <div className="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+              <div>
+                <h1 className="font-bold text-sm sm:text-base">{settings.officeName}</h1>
+                <p className="text-xs text-blue-200">{user.name} ({user.role})</p>
+              </div>
+              <button onClick={logout} className="bg-red-600 px-3 py-1 rounded-lg text-xs font-bold">ውጣ</button>
+            </div>
+            <nav className="bg-blue-950 overflow-x-auto flex px-2 text-xs whitespace-nowrap">
+              {[
+                ["dashboard", "📊 ዋና ገጽ"],
+                ["attendance", "📍 መገኘት"],
+                ["employees", "👥 ሰራተኞች"],
+                ["leaves", "📅 ፈቃድ"],
+                ["letters", "✉️ ደብዳቤዎች"],
+                ["reports", "📑 ሪፖርት"],
+                ...(user.isAdmin ? [["settings", "⚙️ ቅንብሮች"]] : [])
+              ].map(([id, label]) => (
+                <button key={id} onClick={() => setTab(id)}
+                  className={`px-3 py-2.5 font-bold border-b-2 ${tab === id ? "border-amber-400 text-amber-300" : "border-transparent text-blue-100"}`}>
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </header>
+
+          <main className="flex-1 max-w-5xl w-full mx-auto p-4 space-y-5">
+            {tab === "dashboard" && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-white p-4 rounded-xl border"><p className="text-xs text-slate-500">ሰራተኞች</p><p className="text-2xl font-bold text-blue-900">{employees.length}</p></div>
+                  <div className="bg-white p-4 rounded-xl border"><p className="text-xs text-slate-500">ዛሬ የገቡ</p><p className="text-2xl font-bold text-emerald-600">{presentToday}</p></div>
+                  <div className="bg-white p-4 rounded-xl border"><p className="text-xs text-slate-500">ፈቃድ</p><p className="text-2xl font-bold text-amber-600">{leaves.filter(l => l.status === "ጸድቋል").length}</p></div>
 Use code with caution.
-{settings.officeName}
-እንኳን ደህና መጡ፣ {user.name} ({user.role})
-ውጣ (Logout)
+ደብዳቤዎች{letters.length}
+ፈጣን የGPS ሰዓት መመዝገቢያ
 
-{/* Navigation Tabs */}
+<button disabled={loading} onClick={() => markAttendance("መግቢያ")} className="flex-1 bg-emerald-600 text-white py-3 rounded-xl font-bold text-sm">✅ መግቢያ (Check-In)
+<button disabled={loading} onClick={() => markAttendance("መውጫ")} className="flex-1 bg-amber-600 text-white py-3 rounded-xl font-bold text-sm">🚪 መውጫ (Check-Out)
 
+{gpsMsg && {gpsMsg}}
+የቅርብ ጊዜ መገኘት
+{attendance.slice(0, 5).map(a => (
 
-{[
-{ id: "dashboard", label: "📊 ዋና ገጽ" },
-{ id: "attendance", label: "📍 መገኘት (GPS)" },
-{ id: "employees", label: "👥 ሰራተኞች" },
-{ id: "leaves", label: "📅 ፈቃድ" },
-{ id: "letters", label: "✉️ ደብዳቤዎች" },
-{ id: "reports", label: "📑 ሪፖርት" },
-...(user.isAdmin ? [{ id: "settings", label: "⚙️ ቅንብሮች" }] : [])
-].map(item => (
-<button key={item.id} onClick={() => setTab(item.id)}
-className={px-3 py-2.5 font-medium border-b-2 transition ${tab === item.id ? "border-amber-400 text-amber-300 bg-blue-900/50" : "border-transparent text-blue-100 hover:text-white"}}>
-{item.label}
+{a.empName} ({a.dist}ሜ)
+{a.type} - {a.time}
 
 ))}
 
 
-{/* Main Content */}
-{/* 1. DASHBOARD */}
-{tab === "dashboard" && (
-
-
-ጠቅላላ ሰራተኞች
-{employees.length}
-ዛሬ የገቡ
-{todayPresentCount}
-በፈቃድ ላይ ያሉ
-{activeLeavesCount}
-የተመዘገቡ ደብዳቤዎች
-{letters.length}
-{/* Quick GPS Box */}
-
-ፈጣን የስራ ሰዓት መመዝገቢያ (GPS)
-የጽ/ቤቱ GPS: {settings.lat}, {settings.lng} (የተፈቀደ ክልል: {settings.radius} ሜትር)
-<button disabled={gpsLoading} onClick={() => handleClock("መግቢያ (Check-in)")}
-className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-semibold shadow-sm transition">
-✅ መግቢያ መዝግብ (Check-In)
-
-<button disabled={gpsLoading} onClick={() => handleClock("መውጫ (Check-out)")}
-className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-3 px-4 rounded-xl font-semibold shadow-sm transition">
-🚪 መውጫ መዝግብ (Check-Out)
-
-
-{gpsStatus && {gpsStatus}}
-{/* Recent Activity */}
-
-የዛሬ የመገኘት እንቅስቃሴዎች
-{attendance.length === 0 ? (
-እስካሁን የተመዘገበ መገኘት የለም።
-) : (
-
-{attendance.slice(0, 6).map(a => (
-
-
-{a.empName}
-({a.distance}ሜ ርቀት)
-
-
-<span className={px-2 py-0.5 rounded text-xs font-medium ${a.action.includes("መግቢያ") ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}}>
-{a.action}
-
-{a.time}
-
-
-))}
-
 )}
-
-
-)}
-{/* 2. ATTENDANCE */}
 {tab === "attendance" && (
 
-የሰራተኞች መገኘት መቆጣጠሪያ (GPS Check-In/Out)
+የመገኘት መቆጣጠሪያ (GPS)
 
-<button disabled={gpsLoading} onClick={() => handleClock("መግቢያ (Check-in)")}
-className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-semibold">
-✅ መግቢያ (Check-In)
+<button disabled={loading} onClick={() => markAttendance("መግቢያ")} className="flex-1 bg-emerald-600 text-white py-2.5 rounded-xl font-bold text-sm">✅ መግቢያ
+<button disabled={loading} onClick={() => markAttendance("መውጫ")} className="flex-1 bg-amber-600 text-white py-2.5 rounded-xl font-bold text-sm">🚪 መውጫ
 
-<button disabled={gpsLoading} onClick={() => handleClock("መውጫ (Check-out)")}
-className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-3 px-4 rounded-xl font-semibold">
-🚪 መውጫ (Check-Out)
-
-
-{gpsStatus && {gpsStatus}}
+{gpsMsg && {gpsMsg}}
 {attendance.map(a => (
 ))}
 
-ሰራተኛ	ቀን	ሰዓት	ሁኔታ	ርቀት
+ስም	ቀን	ሰዓት	ሁኔታ	ርቀት
 {a.empName}
-	{a.isoDate}	{a.time}	{a.action}	{a.distance} ሜትር
+	{a.date}	{a.time}	{a.type}	{a.dist}ሜ
 
 )}
-{/* 3. EMPLOYEES */}
 {tab === "employees" && (
 
 {user.isAdmin && (
-
-አዲስ ሰራተኛ መመዝገቢያ
 <form onSubmit={e => {
 e.preventDefault();
-const nextId = WERA-00${employees.length + 1};
-setEmployees([...employees, { ...newEmp, id: nextId, status: "ንቁ" }]);
-setNewEmp({ name: "", role: "", phone: "", dept: "ICT ልማት", pin: "0000", isAdmin: false });
-alert(ሰራተኛው በመለያ ቁጥር ${nextId} ተመዝግቧል!);
-}} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-<input required placeholder="ሙሉ ስም" value={newEmp.name} onChange={e => setNewEmp({...newEmp, name: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input required placeholder="የስራ መደብ (Role)" value={newEmp.role} onChange={e => setNewEmp({...newEmp, role: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input required placeholder="ስልክ ቁጥር" value={newEmp.phone} onChange={e => setNewEmp({...newEmp, phone: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input required placeholder="የስራ ክፍል" value={newEmp.dept} onChange={e => setNewEmp({...newEmp, dept: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input required placeholder="መግቢያ PIN (4 አሃዝ)" value={newEmp.pin} onChange={e => setNewEmp({...newEmp, pin: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-
+const id = WERA-00${employees.length + 1};
+setEmployees([...employees, { ...empForm, id, isAdmin: false }]);
+setEmpForm({ name: "", role: "", phone: "", dept: "ICT ልማት", pin: "0000" });
+alert(ተመዝግቧል! መለያ: ${id});
+}} className="bg-white p-4 rounded-xl border grid sm:grid-cols-3 gap-2 text-xs">
+<input required placeholder="ሙሉ ስም" value={empForm.name} onChange={e => setEmpForm({...empForm, name: e.target.value})} className="border p-2 rounded" />
+<input required placeholder="የስራ መደብ" value={empForm.role} onChange={e => setEmpForm({...empForm, role: e.target.value})} className="border p-2 rounded" />
+<input required placeholder="ስልክ" value={empForm.phone} onChange={e => setEmpForm({...empForm, phone: e.target.value})} className="border p-2 rounded" />
+<input required placeholder="ክፍል" value={empForm.dept} onChange={e => setEmpForm({...empForm, dept: e.target.value})} className="border p-2 rounded" />
+<input required placeholder="PIN" value={empForm.pin} onChange={e => setEmpForm({...empForm, pin: e.target.value})} className="border p-2 rounded" />
 + ሰራተኛ ጨምር
 
-
-
 )}
-የጽ/ቤቱ ሰራተኞች ዝርዝር ({employees.length})
-{employees.map(emp => (
+{employees.map(e => (
 ))}
 
-መለያ	ሙሉ ስም	የስራ መደብ	ክፍል	ስልክ
-{emp.id}
-	{emp.name}	{emp.role}	{emp.dept}	{emp.phone}
+መለያ	ስም	መደብ	ስልክ
+{e.id}
+	{e.name}	{e.role}	{e.phone}
 
 )}
-{/* 4. LEAVES */}
 {tab === "leaves" && (
 
-
-የፈቃድ መጠየቂያ ቅጽ
 <form onSubmit={e => {
 e.preventDefault();
-setLeaves([{ id: Date.now(), empId: user.id, empName: user.name, ...newLeave, status: "በመጠባበቅ ላይ" }, ...leaves]);
-setNewLeave({ type: "የዓመት ፈቃድ", startDate: "", days: 1, reason: "" });
-}} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-<select value={newLeave.type} onChange={e => setNewLeave({...newLeave, type: e.target.value})} className="border p-2.5 rounded-lg text-sm">
-የዓመት ፈቃድ
-የህመም ፈቃድ
-የቤተሰብ/ልዩ ፈቃድ
+setLeaves([{ id: Date.now(), empName: user.name, ...leaveForm, status: "በመጠባበቅ ላይ" }, ...leaves]);
+setLeaveForm({ type: "የዓመት ፈቃድ", startDate: "", days: 1, reason: "" });
+}} className="bg-white p-4 rounded-xl border grid sm:grid-cols-4 gap-2 text-xs">
+<select value={leaveForm.type} onChange={e => setLeaveForm({...leaveForm, type: e.target.value})} className="border p-2 rounded">
+የዓመት ፈቃድየህመም ፈቃድልዩ ፈቃድ
 
-<input type="date" required value={newLeave.startDate} onChange={e => setNewLeave({...newLeave, startDate: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input type="number" min="1" required placeholder="የቀናት ብዛት" value={newLeave.days} onChange={e => setNewLeave({...newLeave, days: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input required placeholder="ምክንያት" value={newLeave.reason} onChange={e => setNewLeave({...newLeave, reason: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-ጥያቄ ላክ
+<input type="date" required value={leaveForm.startDate} onChange={e => setLeaveForm({...leaveForm, startDate: e.target.value})} className="border p-2 rounded" />
+<input type="number" min="1" required value={leaveForm.days} onChange={e => setLeaveForm({...leaveForm, days: e.target.value})} className="border p-2 rounded" />
+<input required placeholder="ምክንያት" value={leaveForm.reason} onChange={e => setLeaveForm({...leaveForm, reason: e.target.value})} className="border p-2 rounded" />
+ፈቃድ ጠይቅ
 
-የፈቃድ ጥያቄዎች ዝርዝር
-{leaves.length === 0 ? ምንም የፈቃድ ጥያቄ የለም። : leaves.map(l => (
 
-{l.empName} — {l.type} ({l.days} ቀን)
-መነሻ: {l.startDate} | ምክንያት: {l.reason}
-<span className={px-2.5 py-1 rounded-full text-xs font-semibold ${l.status === "ጸድቋል" ? "bg-emerald-100 text-emerald-800" : l.status === "ውድቅ ተደርጓል" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}}>
+{leaves.map(l => (
+
+{l.empName} - {l.type} ({l.days} ቀን) | {l.startDate}
+
 {l.status}
-
 {user.isAdmin && l.status === "በመጠባበቅ ላይ" && (
 <>
-<button onClick={() => setLeaves(leaves.map(item => item.id === l.id ? {...item, status: "ጸድቋል"} : item))} className="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs">አጽድቅ
-<button onClick={() => setLeaves(leaves.map(item => item.id === l.id ? {...item, status: "ውድቅ ተደርጓል"} : item))} className="bg-red-600 text-white px-2.5 py-1 rounded text-xs">ከልክል
+<button onClick={() => setLeaves(leaves.map(x => x.id === l.id ? {...x, status: "ጸድቋል"} : x))} className="bg-emerald-600 text-white px-2 py-1 rounded">አጽድቅ
+<button onClick={() => setLeaves(leaves.map(x => x.id === l.id ? {...x, status: "ተከልክሏል"} : x))} className="bg-red-600 text-white px-2 py-1 rounded">ከልክል
 </>
 )}
 
@@ -367,96 +288,68 @@ setNewLeave({ type: "የዓመት ፈቃድ", startDate: "", days: 1, reason: ""
 
 
 )}
-{/* 5. LETTERS */}
 {tab === "letters" && (
 
-
-የገቢ እና ወጪ ደብዳቤዎች መመዝገቢያ
 <form onSubmit={e => {
 e.preventDefault();
-setLetters([{ id: Date.now(), ...newLetter, recordedBy: user.name }, ...letters]);
-setNewLetter({ type: "ገቢ ደብዳቤ", refNo: "", senderOrReceiver: "", subject: "", date: new Date().toISOString().split("T")[0] });
-}} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-<select value={newLetter.type} onChange={e => setNewLetter({...newLetter, type: e.target.value})} className="border p-2.5 rounded-lg text-sm">
-ገቢ ደብዳቤ
-ወጪ ደብዳቤ
+setLetters([{ id: Date.now(), ...letterForm }, ...letters]);
+setLetterForm({ type: "ገቢ ደብዳቤ", refNo: "", org: "", subject: "", date: today });
+}} className="bg-white p-4 rounded-xl border grid sm:grid-cols-2 gap-2 text-xs">
+<select value={letterForm.type} onChange={e => setLetterForm({...letterForm, type: e.target.value})} className="border p-2 rounded">
+ገቢ ደብዳቤወጪ ደብዳቤ
 
-<input required placeholder="የደብዳቤ ቁጥር (Ref No)" value={newLetter.refNo} onChange={e => setNewLetter({...newLetter, refNo: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input required placeholder="የላከው / የተላከለት አካል" value={newLetter.senderOrReceiver} onChange={e => setNewLetter({...newLetter, senderOrReceiver: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input type="date" required value={newLetter.date} onChange={e => setNewLetter({...newLetter, date: e.target.value})} className="border p-2.5 rounded-lg text-sm" />
-<input required placeholder="የደብዳቤው ጉዳይ (Subject)" value={newLetter.subject} onChange={e => setNewLetter({...newLetter, subject: e.target.value})} className="sm:col-span-2 border p-2.5 rounded-lg text-sm" />
+<input required placeholder="የደብዳቤ ቁጥር" value={letterForm.refNo} onChange={e => setLetterForm({...letterForm, refNo: e.target.value})} className="border p-2 rounded" />
+<input required placeholder="ተቋም/አካል" value={letterForm.org} onChange={e => setLetterForm({...letterForm, org: e.target.value})} className="border p-2 rounded" />
+<input type="date" required value={letterForm.date} onChange={e => setLetterForm({...letterForm, date: e.target.value})} className="border p-2 rounded" />
+<input required placeholder="ጉዳይ" value={letterForm.subject} onChange={e => setLetterForm({...letterForm, subject: e.target.value})} className="sm:col-span-2 border p-2 rounded" />
 ደብዳቤ መዝግብ
 
-የተመዘገቡ ደብዳቤዎች ({letters.length})
 {letters.map(lt => (
 ))}
 
-ዓይነት	ቁጥር	ተቋም/አካል	ጉዳይ	ቀን
+ዓይነት	ቁጥር	አካል	ጉዳይ	ቀን
 {lt.type}
-	{lt.refNo}	{lt.senderOrReceiver}	{lt.subject}	{lt.date}
+	{lt.refNo}	{lt.org}	{lt.subject}	{lt.date}
 
 )}
-{/* 6. REPORTS */}
 {tab === "reports" && (
 
 
-የመገኘት እና ስራ ሪፖርት
+የመገኘት ሪፖርት
 
+📥 Excel (CSV)
+<button onClick={() => window.print()} className="bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-bold">🖨️ Print/PDF
 
-📥 ወደ Excel (CSV) አውርድ
-
-<button onClick={() => window.print()} className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold">
-🖨️ PDF / Print
-
-
-የሪፖርት ቀን: {new Date().toLocaleDateString("am-ET")} | {settings.officeName}
 {attendance.map(a => (
 ))}
 
-መለያ	ሰራተኛ	ቀን	ሰዓት	ሁኔታ
+መለያ	ስም	ቀን	ሰዓት	ሁኔታ
 {a.empId}
-	{a.empName}	{a.isoDate}	{a.time}	{a.action}
+	{a.empName}	{a.date}	{a.time}	{a.type}
 
 )}
-{/* 7. SETTINGS */}
 {tab === "settings" && user.isAdmin && (
 
-የጽ/ቤቱ ቅንብሮች እና GPS መቆጣጠሪያ
+የጽ/ቤቱ GPS ቅንብሮች
+የጽ/ቤቱ ስም<input value={settings.officeName} onChange={e => setSettings({...settings, officeName: e.target.value})} className="w-full border p-2 rounded" />
 
-የጽ/ቤቱ ስም
-<input value={settings.officeName} onChange={e => setSettings({...settings, officeName: e.target.value})} className="w-full border p-2.5 rounded-lg" />
+Latitude<input type="number" step="any" value={settings.lat} onChange={e => setSettings({...settings, lat: e.target.value})} className="w-full border p-2 rounded" />
+Longitude<input type="number" step="any" value={settings.lng} onChange={e => setSettings({...settings, lng: e.target.value})} className="w-full border p-2 rounded" />
 
-
-Latitude (ኬክሮስ)
-<input type="number" step="any" value={settings.lat} onChange={e => setSettings({...settings, lat: e.target.value})} className="w-full border p-2.5 rounded-lg" />
-
-Longitude (ኬንትሮስ)
-<input type="number" step="any" value={settings.lng} onChange={e => setSettings({...settings, lng: e.target.value})} className="w-full border p-2.5 rounded-lg" />
-
-
-የተፈቀደ ርቀት (በሜትር)
-<input type="number" value={settings.radius} onChange={e => setSettings({...settings, radius: e.target.value})} className="w-full border p-2.5 rounded-lg" />
-
+የተፈቀደ ርቀት (ሜትር)<input type="number" value={settings.radius} onChange={e => setSettings({...settings, radius: e.target.value})} className="w-full border p-2 rounded" />
 <button type="button" onClick={() => {
-navigator.geolocation.getCurrentPosition(pos => {
-setSettings({...settings, lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6)});
-alert("አሁን የቆሙበት ቦታ እንደ ጽ/ቤቱ GPS ተመዝግቧል!");
+navigator.geolocation.getCurrentPosition(p => {
+setSettings({...settings, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6)});
+alert("አሁን ያሉበት ቦታ እንደ ጽ/ቤት GPS ተመዝግቧል!");
 });
-}} className="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg font-semibold">
-📍 አሁን የቆምኩበትን ቦታ እንደ ጽ/ቤት GPS ውሰድ
-
-
+}} className="w-full bg-amber-600 text-white py-2.5 rounded font-bold">📍 አሁን ያለሁበትን ቦታ እንደ GPS ውሰድ
 
 )}
-© {new Date().getFullYear()} {settings.officeName} — በነፃ ሰርቨር የተዘጋጀ
 
 
 );
 }
-    const root = ReactDOM.createRoot(document.getElementById("root"));
-    root.render(<App />);
-  </script>
-</body>
-</html>
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render();
 
 
