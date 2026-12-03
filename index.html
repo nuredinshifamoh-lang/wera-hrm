@@ -51,7 +51,7 @@
         <p style="font-size:13px; color:#64748b; margin:0;">የሰው ሀብት እና ቢሮ አስተዳደር ሲስተም (HRM)</p>
       </div>
       <div id="loginErr" class="err hidden"></div>
-      <form id="loginForm">
+      <form id="loginForm" onsubmit="doLogin(event)">
         <label style="font-size:13px; font-weight:bold;">የሰራተኛ መለያ (ID)</label>
         <input type="text" id="loginId" value="WERA-001" required />
         <label style="font-size:13px; font-weight:bold;">የይለፍ ቃል (PIN)</label>
@@ -69,16 +69,16 @@
           <h1 id="headerOfficeName" style="font-size:16px;">የዌራ ወረዳ ኢኖቬሽንና ቴክኖሎጂ ጽ/ቤት</h1>
           <small id="headerUser" style="color:#bfdbfe;"></small>
         </div>
-        <button id="logoutBtn" class="btn-red">ውጣ</button>
+        <button type="button" onclick="doLogout()" class="btn-red">ውጣ</button>
       </div>
       <nav id="navTabs">
-        <button data-tab="dashboard" class="active">📊 ዋና ገጽ</button>
-        <button data-tab="attendance">📍 መገኘት</button>
-        <button data-tab="employees">👥 ሰራተኞች</button>
-        <button data-tab="leaves">📅 ፈቃድ</button>
-        <button data-tab="letters">✉️ ደብዳቤዎች</button>
-        <button data-tab="reports">📑 ሪፖርት</button>
-        <button data-tab="settings" id="settingsTabBtn">⚙️ ቅንብሮች</button>
+        <button type="button" data-tab="dashboard" class="active" onclick="switchTab(this, 'dashboard')">📊 ዋና ገጽ</button>
+        <button type="button" data-tab="attendance" onclick="switchTab(this, 'attendance')">📍 መገኘት</button>
+        <button type="button" data-tab="employees" onclick="switchTab(this, 'employees')">👥 ሰራተኞች</button>
+        <button type="button" data-tab="leaves" onclick="switchTab(this, 'leaves')">📅 ፈቃድ</button>
+        <button type="button" data-tab="letters" onclick="switchTab(this, 'letters')">✉️ ደብዳቤዎች</button>
+        <button type="button" data-tab="reports" onclick="switchTab(this, 'reports')">📑 ሪፖርት</button>
+        <button type="button" data-tab="settings" id="settingsTabBtn" onclick="switchTab(this, 'settings')">⚙️ ቅንብሮች</button>
       </nav>
     </header>
 
@@ -94,8 +94,8 @@
         <div class="box">
           <h3 style="font-size:15px;">ፈጣን የGPS ሰዓት መመዝገቢያ</h3>
           <div class="flex-row">
-            <button class="btn-green" onclick="markAttendance('መግቢያ')">✅ መግቢያ (Check-In)</button>
-            <button class="btn-amber" onclick="markAttendance('መውጫ')">🚪 መውጫ (Check-Out)</button>
+            <button type="button" class="btn-green" onclick="markAttendance('መግቢያ')">✅ መግቢያ (Check-In)</button>
+            <button type="button" class="btn-amber" onclick="markAttendance('መውጫ')">🚪 መውጫ (Check-Out)</button>
           </div>
           <div id="gpsMsgDash" class="msg hidden"></div>
         </div>
@@ -110,8 +110,8 @@
         <div class="box">
           <h3 style="font-size:16px;">የሰራተኞች መገኘት መቆጣጠሪያ (GPS)</h3>
           <div class="flex-row">
-            <button class="btn-green" onclick="markAttendance('መግቢያ')">✅ መግቢያ</button>
-            <button class="btn-amber" onclick="markAttendance('መውጫ')">🚪 መውጫ</button>
+            <button type="button" class="btn-green" onclick="markAttendance('መግቢያ')">✅ መግቢያ</button>
+            <button type="button" class="btn-amber" onclick="markAttendance('መውጫ')">🚪 መውጫ</button>
           </div>
           <div id="gpsMsgAtt" class="msg hidden"></div>
           <div class="table-wrap" style="margin-top:14px;">
@@ -126,7 +126,7 @@
       <section id="tab-employees" class="hidden">
         <div id="addEmpBox" class="box">
           <h3 style="font-size:15px;">አዲስ ሰራተኛ መመዝገቢያ</h3>
-          <form id="empForm">
+          <form id="empForm" onsubmit="addEmployee(event)">
             <input id="empName" placeholder="ሙሉ ስም" required />
             <input id="empRole" placeholder="የስራ መደብ" required />
             <input id="empPhone" placeholder="ስልክ ቁጥር" required />
@@ -147,7 +147,7 @@
       <section id="tab-leaves" class="hidden">
         <div class="box">
           <h3 style="font-size:15px;">የፈቃድ መጠየቂያ</h3>
-          <form id="leaveForm">
+          <form id="leaveForm" onsubmit="addLeave(event)">
             <select id="leaveType">
               <option>የዓመት ፈቃድ</option>
               <option>የህመም ፈቃድ</option>
@@ -168,7 +168,7 @@
       <section id="tab-letters" class="hidden">
         <div class="box">
           <h3 style="font-size:15px;">የገቢ እና ወጪ ደብዳቤዎች መመዝገቢያ</h3>
-          <form id="letterForm">
+          <form id="letterForm" onsubmit="addLetter(event)">
             <select id="letterType"><option>ገቢ ደብዳቤ</option><option>ወጪ ደብዳቤ</option></select>
             <input id="letterRef" placeholder="የደብዳቤ ቁጥር" required />
             <input id="letterOrg" placeholder="የላከው / የተላከለት አካል" required />
@@ -185,19 +185,17 @@
         </div>
       </section>
 
-      <section id="tab-reports" class="hidden">
-        <div class="box">
-          <div class="flex-row no-print" style="justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3 style="font-size:15px; margin:0;">የመገኘት ሪፖርት</h3>
-            <div class="flex-row">
-              <button class="btn-green btn-sm" onclick="exportCSV()">📥 Excel (CSV)</button>
-              <button class="btn-blue btn-sm" style="width:auto;" onclick="window.print()">🖨️ Print/PDF</button>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table>
 Use code with caution.
-መለያስምቀንሰዓትሁኔታየጽ/ቤቱ GPS እና ቅንብሮች
+የመገኘት ሪፖርት
+
+📥 Excel (CSV)
+🖨️ Print/PDF
+
+
+
+መለያ	ስም	ቀን	ሰዓት	ሁኔታ
+
+የጽ/ቤቱ GPS እና ቅንብሮች
 የጽ/ቤቱ ስም
 Latitude
 Longitude
@@ -206,17 +204,17 @@ Longitude
 📍 አሁን ያለሁበትን ቦታ እንደ GPS ውሰድ
 
 
-const defaultSettings = { officeName: "የዌራ ወረዳ ኢኖቬሽንና ቴክኖሎጂ ጽ/ቤት", lat: 7.3114, lng: 38.0864, radius: 100 };
-const defaultEmployees = [
+var defaultSettings = { officeName: "የዌራ ወረዳ ኢኖቬሽንና ቴክኖሎጂ ጽ/ቤት", lat: 7.3114, lng: 38.0864, radius: 100 };
+var defaultEmployees = [
 { id: "WERA-001", name: "አቶ ዳዊት ከበደ", role: "የጽ/ቤት ኃላፊ", phone: "0911223344", dept: "አስተዳደር", pin: "1234", isAdmin: true },
 { id: "WERA-002", name: "ወ/ሪት ሰላም ታደሰ", role: "የሲስተም አስተዳዳሪ", phone: "0922334455", dept: "ICT ልማት", pin: "1111", isAdmin: false }
 ];
-let settings = JSON.parse(localStorage.getItem("wera_s")) || defaultSettings;
-let employees = JSON.parse(localStorage.getItem("wera_e")) || defaultEmployees;
-let attendance = JSON.parse(localStorage.getItem("wera_a")) || [];
-let leaves = JSON.parse(localStorage.getItem("wera_l")) || [];
-let letters = JSON.parse(localStorage.getItem("wera_lt")) || [];
-let currentUser = JSON.parse(localStorage.getItem("wera_u")) || null;
+var settings = JSON.parse(localStorage.getItem("wera_s")) || defaultSettings;
+var employees = JSON.parse(localStorage.getItem("wera_e")) || defaultEmployees;
+var attendance = JSON.parse(localStorage.getItem("wera_a")) || [];
+var leaves = JSON.parse(localStorage.getItem("wera_l")) || [];
+var letters = JSON.parse(localStorage.getItem("wera_lt")) || [];
+var currentUser = JSON.parse(localStorage.getItem("wera_u")) || null;
 function saveData() {
 localStorage.setItem("wera_s", JSON.stringify(settings));
 localStorage.setItem("wera_e", JSON.stringify(employees));
@@ -225,9 +223,9 @@ localStorage.setItem("wera_l", JSON.stringify(leaves));
 localStorage.setItem("wera_lt", JSON.stringify(letters));
 }
 function calcDistance(lat1, lon1, lat2, lon2) {
-const R = 6371e3, p1 = lat1 * Math.PI/180, p2 = lat2 * Math.PI/180;
-const dp = (lat2-lat1) * Math.PI/180, dl = (lon2-lon1) * Math.PI/180;
-const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+var R = 6371e3, p1 = lat1 * Math.PI/180, p2 = lat2 * Math.PI/180;
+var dp = (lat2-lat1) * Math.PI/180, dl = (lon2-lon1) * Math.PI/180;
+var a = Math.sin(dp/2)*Math.sin(dp/2) + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
 return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
 }
 function render() {
@@ -243,97 +241,98 @@ document.getElementById("appView").classList.remove("hidden");
 document.getElementById("headerUser").textContent = currentUser.name + " (" + currentUser.role + ")";
 document.getElementById("settingsTabBtn").classList.toggle("hidden", !currentUser.isAdmin);
 document.getElementById("addEmpBox").classList.toggle("hidden", !currentUser.isAdmin);
-const today = new Date().toISOString().split("T")[0];
+var today = new Date().toISOString().split("T")[0];
 document.getElementById("statEmp").textContent = employees.length;
-document.getElementById("statPresent").textContent = new Set(attendance.filter(a => a.date === today && a.type === "መግቢያ").map(a => a.empId)).size;
-document.getElementById("statLeaves").textContent = leaves.filter(l => l.status === "ጸድቋል").length;
+var presentIds = {};
+attendance.forEach(function(a) { if (a.date === today && a.type === "መግቢያ") presentIds[a.empId] = true; });
+document.getElementById("statPresent").textContent = Object.keys(presentIds).length;
+document.getElementById("statLeaves").textContent = leaves.filter(function(l) { return l.status === "ጸድቋል"; }).length;
 document.getElementById("statLetters").textContent = letters.length;
-document.getElementById("recentAttList").innerHTML = attendance.length ? attendance.slice(0, 5).map(a =>
-<div style="padding:8px 0; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between;"> <span><b>${a.empName}</b> (${a.dist}ሜ)</span><span>${a.type} - ${a.time}</span> </div>).join("") : "እስካሁን የተመዘገበ መገኘት የለም።";
-document.getElementById("attTableBody").innerHTML = attendance.map(a =>
-<tr><td>${a.empName}</td><td>${a.date}</td><td>${a.time}</td><td>${a.type}</td><td>${a.dist}ሜ</td></tr>).join("");
-document.getElementById("repTableBody").innerHTML = attendance.map(a =>
-<tr><td>${a.empId}</td><td>${a.empName}</td><td>${a.date}</td><td>${a.time}</td><td>${a.type}</td></tr>).join("");
-document.getElementById("empTableBody").innerHTML = employees.map(e =>
-<tr><td><b>${e.id}</b></td><td>${e.name}</td><td>${e.role}</td><td>${e.dept}</td><td>${e.phone}</td></tr>).join("");
-document.getElementById("leavesList").innerHTML = leaves.length ? leaves.map(l =>
-<div style="padding:10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"> <div><b>${l.empName}</b> - ${l.type} (${l.days} ቀን)<br><small style="color:#64748b;">ቀን: ${l.date} | ምክንያት: ${l.reason}</small></div> <div> <span style="background:#f1f5f9; padding:4px 8px; border-radius:6px; font-weight:bold;">${l.status}</span> ${currentUser.isAdmin && l.status === "በመጠባበቅ ላይ" ? 
-አጽድቅ
-ከልክል : ""} </div> </div>).join("") : "ምንም የፈቃድ ጥያቄ የለም።";
-document.getElementById("lettersTableBody").innerHTML = letters.map(lt =>
-<tr><td><b>${lt.type}</b></td><td>${lt.ref}</td><td>${lt.org}</td><td>${lt.sub}</td><td>${lt.date}</td></tr>).join("");
-const sName = document.getElementById("setOfficeName");
-if (sName) sName.value = settings.officeName;
-const sLat = document.getElementById("setLat");
-if (sLat) sLat.value = settings.lat;
-const sLng = document.getElementById("setLng");
-if (sLng) sLng.value = settings.lng;
-const sRad = document.getElementById("setRadius");
-if (sRad) sRad.value = settings.radius;
+document.getElementById("recentAttList").innerHTML = attendance.length ? attendance.slice(0, 5).map(function(a) {
+return '' + a.empName + ' (' + a.dist + 'ሜ)' + a.type + ' - ' + a.time + '';
+}).join("") : "እስካሁን የተመዘገበ መገኘት የለም።";
+document.getElementById("attTableBody").innerHTML = attendance.map(function(a) {
+return '' + a.empName + '' + a.date + '' + a.time + '' + a.type + '' + a.dist + 'ሜ';
+}).join("");
+document.getElementById("repTableBody").innerHTML = attendance.map(function(a) {
+return '' + a.empId + '' + a.empName + '' + a.date + '' + a.time + '' + a.type + '';
+}).join("");
+document.getElementById("empTableBody").innerHTML = employees.map(function(e) {
+return '' + e.id + '' + e.name + '' + e.role + '' + e.dept + '' + e.phone + '';
+}).join("");
+document.getElementById("leavesList").innerHTML = leaves.length ? leaves.map(function(l) {
+var btns = (currentUser.isAdmin && l.status === "በመጠባበቅ ላይ") ? 'አጽድቅ ከልክል' : '';
+return '' + l.empName + ' - ' + l.type + ' (' + l.days + ' ቀን)
+ቀን: ' + l.date + ' | ምክንያት: ' + l.reason + '' + l.status + ' ' + btns + '';
+}).join("") : "ምንም የፈቃድ ጥያቄ የለም።";
+document.getElementById("lettersTableBody").innerHTML = letters.map(function(lt) {
+return '' + lt.type + '' + lt.ref + '' + lt.org + '' + lt.sub + '' + lt.date + '';
+}).join("");
+document.getElementById("setOfficeName").value = settings.officeName;
+document.getElementById("setLat").value = settings.lat;
+document.getElementById("setLng").value = settings.lng;
+document.getElementById("setRadius").value = settings.radius;
 }
-document.getElementById("loginForm").onsubmit = (e) => {
+function doLogin(e) {
 e.preventDefault();
-const id = document.getElementById("loginId").value.trim().toUpperCase();
-const pin = document.getElementById("loginPin").value.trim();
-const found = employees.find(x => x.id.toUpperCase() === id && x.pin === pin);
+var id = document.getElementById("loginId").value.trim().toUpperCase();
+var pin = document.getElementById("loginPin").value.trim();
+var found = employees.find(function(x) { return x.id.toUpperCase() === id && x.pin === pin; });
 if (found) {
 currentUser = found;
 localStorage.setItem("wera_u", JSON.stringify(found));
 document.getElementById("loginErr").classList.add("hidden");
 render();
 } else {
-const err = document.getElementById("loginErr");
+var err = document.getElementById("loginErr");
 err.textContent = "የተሳሳተ መለያ ቁጥር ወይም PIN አስገብተዋል!";
 err.classList.remove("hidden");
 }
-};
-document.getElementById("logoutBtn").onclick = () => {
+}
+function doLogout() {
 currentUser = null;
 localStorage.removeItem("wera_u");
 render();
-};
-document.querySelectorAll("#navTabs button").forEach(btn => {
-btn.onclick = () => {
-document.querySelectorAll("#navTabs button").forEach(b => b.classList.remove("active"));
+}
+function switchTab(btn, tab) {
+document.querySelectorAll("#navTabs button").forEach(function(b) { b.classList.remove("active"); });
 btn.classList.add("active");
-const tab = btn.getAttribute("data-tab");
-document.querySelectorAll("main section").forEach(sec => sec.classList.add("hidden"));
+document.querySelectorAll("main section").forEach(function(sec) { sec.classList.add("hidden"); });
 document.getElementById("tab-" + tab).classList.remove("hidden");
-};
-});
+}
 function showGpsMsg(text) {
-["gpsMsgDash", "gpsMsgAtt"].forEach(id => {
-const el = document.getElementById(id);
+["gpsMsgDash", "gpsMsgAtt"].forEach(function(id) {
+var el = document.getElementById(id);
 el.textContent = text;
 el.classList.remove("hidden");
 });
 }
-window.markAttendance = (type) => {
+function markAttendance(type) {
 if (!navigator.geolocation) return showGpsMsg("❌ ስልክዎ GPS አይደግፍም።");
 showGpsMsg("📡 የእርስዎን ቦታ (GPS) በማረጋገጥ ላይ...");
-navigator.geolocation.getCurrentPosition(pos => {
-const d = calcDistance(pos.coords.latitude, pos.coords.longitude, Number(settings.lat), Number(settings.lng));
+navigator.geolocation.getCurrentPosition(function(pos) {
+var d = calcDistance(pos.coords.latitude, pos.coords.longitude, Number(settings.lat), Number(settings.lng));
 if (d <= Number(settings.radius)) {
-const now = new Date();
+var now = new Date();
 attendance.unshift({
 id: Date.now(), empId: currentUser.id, empName: currentUser.name,
 date: now.toISOString().split("T")[0],
 time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-type, dist: d
+type: type, dist: d
 });
 saveData();
 render();
-showGpsMsg(✅ ተሳክቷል! ከጽ/ቤቱ ${d} ሜትር ርቀት ላይ ሆነው '${type}' መዝግበዋል።);
+showGpsMsg("✅ ተሳክቷል! ከጽ/ቤቱ " + d + " ሜትር ርቀት ላይ ሆነው '" + type + "' መዝግበዋል።");
 } else {
-showGpsMsg(⚠️ ከጽ/ቤቱ ክልል ውጭ ነዎት! አሁን ያሉት ${d} ሜትር ርቀት ላይ ነው (የተፈቀደው ${settings.radius} ሜትር ነው)።);
+showGpsMsg("⚠️ ከጽ/ቤቱ ክልል ውጭ ነዎት! አሁን ያሉት " + d + " ሜትር ርቀት ላይ ነው (የተፈቀደው " + settings.radius + " ሜትር ነው)።");
 }
-}, () => showGpsMsg("❌ እባክዎ የስልክዎን Location (GPS) ያብሩና ይሞክሩ።"), { enableHighAccuracy: true, timeout: 10000 });
-};
-document.getElementById("empForm").onsubmit = (e) => {
+}, function() { showGpsMsg("❌ እባክዎ የስልክዎን Location (GPS) ያብሩና ይሞክሩ።"); }, { enableHighAccuracy: true, timeout: 10000 });
+}
+function addEmployee(e) {
 e.preventDefault();
-const id = "WERA-00" + (employees.length + 1);
+var id = "WERA-00" + (employees.length + 1);
 employees.push({
-id, name: document.getElementById("empName").value, role: document.getElementById("empRole").value,
+id: id, name: document.getElementById("empName").value, role: document.getElementById("empRole").value,
 phone: document.getElementById("empPhone").value, dept: document.getElementById("empDept").value,
 pin: document.getElementById("empPin").value, isAdmin: false
 });
@@ -341,8 +340,8 @@ saveData();
 e.target.reset();
 alert("ሰራተኛው በመለያ " + id + " ተመዝግቧል!");
 render();
-};
-document.getElementById("leaveForm").onsubmit = (e) => {
+}
+function addLeave(e) {
 e.preventDefault();
 leaves.unshift({
 id: Date.now(), empName: currentUser.name, type: document.getElementById("leaveType").value,
@@ -352,13 +351,13 @@ reason: document.getElementById("leaveReason").value, status: "በመጠባበ�
 saveData();
 e.target.reset();
 render();
-};
-window.updateLeave = (id, status) => {
-leaves = leaves.map(l => l.id === id ? { ...l, status } : l);
+}
+function updateLeave(id, status) {
+leaves = leaves.map(function(l) { return l.id === id ? Object.assign({}, l, { status: status }) : l; });
 saveData();
 render();
-};
-document.getElementById("letterForm").onsubmit = (e) => {
+}
+function addLetter(e) {
 e.preventDefault();
 letters.unshift({
 type: document.getElementById("letterType").value, ref: document.getElementById("letterRef").value,
@@ -368,15 +367,15 @@ sub: document.getElementById("letterSub").value
 saveData();
 e.target.reset();
 render();
-};
-window.exportCSV = () => {
-const csv = "\uFEFFመለያ,ስም,ቀን,ሰዓት,ሁኔታ,ርቀት\n" + attendance.map(a => ${a.empId},"${a.empName}",${a.date},${a.time},${a.type},${a.dist}).join("\n");
-const a = document.createElement("a");
+}
+function exportCSV() {
+var csv = "\uFEFFመለያ,ስም,ቀን,ሰዓት,ሁኔታ,ርቀት\n" + attendance.map(function(a) { return a.empId + ',"' + a.empName + '",' + a.date + ',' + a.time + ',' + a.type + ',' + a.dist; }).join("\n");
+var a = document.createElement("a");
 a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
 a.download = "wera_attendance.csv";
 a.click();
-};
-window.saveSettings = () => {
+}
+function saveSettings() {
 settings.officeName = document.getElementById("setOfficeName").value;
 settings.lat = Number(document.getElementById("setLat").value);
 settings.lng = Number(document.getElementById("setLng").value);
@@ -384,16 +383,16 @@ settings.radius = Number(document.getElementById("setRadius").value);
 saveData();
 alert("ቅንብሮች ተቀምጠዋል!");
 render();
-};
-window.useCurrentGPS = () => {
-navigator.geolocation.getCurrentPosition(p => {
+}
+function useCurrentGPS() {
+navigator.geolocation.getCurrentPosition(function(p) {
 settings.lat = Number(p.coords.latitude.toFixed(6));
 settings.lng = Number(p.coords.longitude.toFixed(6));
 saveData();
 render();
 alert("አሁን ያሉበት ቦታ እንደ ጽ/ቤት GPS ተመዝግቧል!");
-}, () => alert("እባክዎ የስልክዎን GPS ያብሩ!"));
-};
+}, function() { alert("እባክዎ የስልክዎን GPS ያብሩ!"); });
+}
 document.getElementById("letterDate").value = new Date().toISOString().split("T")[0];
 render();
 
